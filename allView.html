@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkVault – Link Manager & Iframe Viewer</title>
+
+    <!-- Bootstrap 5 CSS & Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --text: #171717;
+            --muted: #64748b;
+            --card: rgba(255, 255, 255, 0.78);
+            --border: rgba(255, 255, 255, 0.65);
+            --radius-card: 24px;
+            --radius-item: 17px;
+            --radius-control: 12px;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+            --t-fast: 150ms;
+            --t-base: 240ms;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :where(a, button, input, [tabindex]):focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        body {
+            min-height: 100dvh;
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.22), transparent 30%),
+                radial-gradient(circle at 90% 20%, rgba(139, 92, 246, 0.20), transparent 30%),
+                radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.15), transparent 35%),
+                #f8fafc;
+        }
+
+        body.iframe-mode {
+            overflow: hidden;
+            height: 100dvh;
+            background: #111;
+        }
+
+        /* --------------------------------
+           Top Mode Switcher Bar
+        -------------------------------- */
+        .mode-bar {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1500;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px;
+            border-radius: 50px;
+            background: rgba(24, 25, 31, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .mode-btn {
+            border: 0;
+            background: transparent;
+            color: #cbd5e1;
+            padding: 7px 15px;
+            border-radius: 50px;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: transform var(--t-fast) var(--ease-smooth), background var(--t-base) var(--ease-smooth), color var(--t-fast) ease;
+        }
+
+        .mode-btn:hover {
+            color: #fff;
+        }
+
+        .mode-btn:active {
+            transform: scale(0.97);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+        }
+
+        /* --------------------------------
+           Vault View
+        -------------------------------- */
+        #vaultView {
+            display: block;
+        }
+
+        body.iframe-mode #vaultView {
+            display: none;
+        }
+
+        .app-container {
+            max-width: 850px;
+            margin: auto;
+            padding: 86px 20px 60px;
+        }
+
+        .brand-icon {
+            width: 58px;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 18px;
+            color: white;
+            font-size: 27px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 15px 30px rgba(99, 102, 241, 0.25);
+        }
+
+        .brand-title {
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+        }
+
+        /* --------------------------------
+           Search Box & Status Row
+        -------------------------------- */
+        .search-wrapper {
+            position: relative;
+            margin-top: 24px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .vault-search-input {
+            width: 100%;
+            padding: 12px 42px 12px 42px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            transition: background var(--t-base) ease, border-color var(--t-fast) ease, box-shadow var(--t-base) ease;
+        }
+
+        .vault-search-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .vault-search-input:focus {
+            background: rgba(255, 255, 255, 0.96);
+            border-color: rgba(99, 102, 241, 0.45);
+            box-shadow: 0 10px 28px rgba(99, 102, 241, 0.12);
+        }
+
+        .search-clear-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 28px;
+            height: 28px;
+            border: 0;
+            border-radius: 50%;
+            background: rgba(148, 163, 184, 0.18);
+            color: #475569;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background var(--t-fast) ease, color var(--t-fast) ease;
+        }
+
+        .search-clear-btn:hover {
+            background: rgba(148, 163, 184, 0.3);
+            color: #0f172a;
+        }
+
+        .search-clear-btn.visible {
+            display: flex;
+        }
+
+        .vault-meta-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 0 4px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* --------------------------------
+           Filter Tabs
+        -------------------------------- */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 22px;
+            background: rgba(148, 163, 184, 0.35);
+            margin: 0 2px;
+        }
+
+        .filter-pill {
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.65);
+            color: #475569;
+            padding: 7px 14px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform var(--t-fast) var(--ease-smooth), background var(--t-base) ease, color var(--t-fast) ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: capitalize;
+        }
+
+        .filter-pill:hover {
+            background: rgba(255, 255, 255, 0.95);
+            transform: translateY(-1px);
+        }
+
+        .filter-pill:active {
+            transform: scale(0.97);
+        }
+
+        .filter-pill.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 6px 18px rgba(99, 102, 241, 0.25);
+        }
+
+        .filter-pill .pill-count {
+            font-size: 11px;
+            padding: 1px 7px;
+            border-radius: 50px;
+            background: rgba(15, 23, 42, 0.08);
+            color: inherit;
+        }
+
+        .filter-pill.active .pill-count {
+            background: rgba(255, 255, 255, 0.22);
+            color: white;
+        }
+
+        /* --------------------------------
+           Link card & Items
+        -------------------------------- */
+        .links-card {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: var(--radius-card);
+            background: var(--card);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
+        }
+
+        .link-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 17px;
+            margin-bottom: 8px;
+            text-decoration: none;
+            color: inherit;
+            border-radius: var(--radius-item);
+            border: 1px solid transparent;
+            transition: transform var(--t-base) var(--ease-smooth), background var(--t-base) ease, box-shadow var(--t-base) ease;
+        }
+
+        .link-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .link-item:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+        }
+
+        .link-item.is-favorite {
+            background: rgba(255, 251, 235, 0.78);
+            border-color: rgba(251, 191, 36, 0.35);
+        }
+
+        .link-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.10);
+            font-size: 19px;
+        }
+
+        .link-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .link-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 2px;
+        }
+
+        .link-title {
+            font-weight: 650;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .link-tag-badge {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: capitalize;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary-dark);
+            flex-shrink: 0;
+        }
+
+        .link-url {
+            display: block;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .action-icon-btn {
+            width: 38px;
+            height: 38px;
+            border: 0;
+            border-radius: var(--radius-control);
+            background: transparent;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform var(--t-fast) var(--ease-smooth), background var(--t-fast) ease, color var(--t-fast) ease;
+            z-index: 2;
+        }
+
+        .action-icon-btn:hover {
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--primary-dark);
+            transform: scale(1.06);
+        }
+
+        .action-icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .fav-btn {
+            color: #94a3b8;
+            font-size: 17px;
+        }
+
+        .fav-btn:hover {
+            background: rgba(245, 158, 11, 0.12);
+            color: #f59e0b;
+        }
+
+        .fav-btn.active {
+            color: #f59e0b;
+        }
+
+        .qr-hint {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-control);
+            color: #64748b;
+            background: #f1f5f9;
+            transition: transform var(--t-base) var(--ease-smooth), background var(--t-base) ease, color var(--t-fast) ease;
+        }
+
+        .link-item:hover .qr-hint {
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .right-click-tip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            margin-top: 20px;
+            border-radius: 50px;
+            font-size: 13px;
+            color: #475569;
+            background: rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        /* --------------------------------
+           Modal & Upgraded SEO Card
+        -------------------------------- */
+        .modal-content {
+            border: 0;
+            border-radius: 26px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 30px 100px rgba(15, 23, 42, 0.25);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .modal-body {
+            padding: 26px 24px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .qr-wrapper {
+            width: 240px;
+            height: 240px;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 22px;
+            padding: 15px;
+            border-radius: 22px;
+            background: white;
+            box-shadow: 0 15px 45px rgba(15, 23, 42, 0.10);
+        }
+
+        #qrcode img,
+        #qrcode canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .url-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 5px;
+        }
+
+        .url-box input {
+            border: 0;
+            background: transparent;
+            box-shadow: none !important;
+            font-size: 13px;
+        }
+
+        .copy-btn {
+            border: 0;
+            border-radius: 10px;
+            padding: 8px 14px;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            transition: opacity var(--t-fast) ease, transform var(--t-fast) ease;
+        }
+
+        .copy-btn:hover {
+            color: white;
+            opacity: 0.92;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.97);
+        }
+
+        .qr-title-icon {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            border-radius: var(--radius-control);
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .seo-card {
+            margin-top: 18px;
+            border-radius: 18px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            overflow: hidden;
+            text-align: left;
+            animation: fadeSlideIn var(--t-base) var(--ease-smooth);
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .seo-banner {
+            width: 100%;
+            max-height: 165px;
+            object-fit: cover;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .seo-body {
+            padding: 15px 16px;
+        }
+
+        .seo-domain-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .seo-domain-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--primary-dark);
+            background: rgba(99, 102, 241, 0.1);
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        .seo-favicon {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        .seo-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+            line-height: 1.35;
+        }
+
+        .seo-desc {
+            font-size: 12.5px;
+            color: #475569;
+            margin-bottom: 10px;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .seo-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .seo-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .seo-pill.ok {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .seo-pill.warn {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .seo-pill.miss {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        /* =========================================================
+           IFRAME VIEW & OFFCANVAS DRAWER
+        ========================================================= */
+        #iframeView {
+            display: none;
+            position: fixed;
+            inset: 0;
+            height: 100dvh;
+            z-index: 100;
+        }
+
+        body.iframe-mode #iframeView {
+            display: block;
+        }
+
+        .iframe-wrapper {
+            position: fixed;
+            inset: 0;
+            height: 100dvh;
+            z-index: 1;
+            background: white;
+        }
+
+        #websiteFrame {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+
+        #menuButton {
+            position: fixed;
+            top: 18px;
+            right: 20px;
+            width: 48px;
+            height: 48px;
+            z-index: 1000;
+            border: 0;
+            border-radius: 14px;
+            background: rgba(20, 20, 24, .92);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, .3);
+            backdrop-filter: blur(12px);
+            transition: transform var(--t-base) var(--ease-smooth), background var(--t-fast) ease;
+        }
+
+        #menuButton:hover {
+            transform: translateY(-2px);
+            background: #000;
+        }
+
+        #overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1998;
+            background: rgba(0, 0, 0, .55);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 300ms ease, visibility 300ms ease;
+            backdrop-filter: blur(2px);
+        }
+
+        #overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #offcanvas {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: min(390px, 90vw);
+            z-index: 2000;
+            background: #18191f;
+            color: white;
+            transform: translateX(100%);
+            transition: transform 340ms var(--ease-smooth);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -20px 0 60px rgba(0, 0, 0, .4);
+        }
+
+        #offcanvas.active {
+            transform: translateX(0);
+        }
+
+        .panel-header {
+            height: 72px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .panel-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #6658e8;
+        }
+
+        .panel-title strong {
+            display: block;
+            font-size: 14px;
+        }
+
+        .panel-title small {
+            display: block;
+            color: #858a98;
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        #closeButton {
+            width: 38px;
+            height: 38px;
+            border: 0;
+            border-radius: 10px;
+            background: #252730;
+            color: #a8acb7;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #closeButton:hover {
+            color: white;
+            background: #30333d;
+        }
+
+        .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px;
+        }
+
+        .add-box {
+            padding: 15px;
+            background: #22242c;
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: 15px;
+            margin-bottom: 22px;
+        }
+
+        .drawer-label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #858a98;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+        }
+
+        .drawer-input {
+            width: 100%;
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 10px;
+            background: #15161b;
+            color: white;
+            padding: 10px 12px;
+            outline: none;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .drawer-input:focus {
+            border-color: #6658e8;
+        }
+
+        #addButton {
+            width: 100%;
+            border: 0;
+            border-radius: 10px;
+            padding: 10px;
+            background: #6658e8;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #addButton:hover {
+            background: #7669f0;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .list-header strong {
+            font-size: 11px;
+        }
+
+        #count {
+            color: #777c89;
+            font-size: 11px;
+        }
+
+        #drawerLinkList {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .drawer-link-item {
+            padding: 12px;
+            border-radius: 13px;
+            background: #22242c;
+            border: 1px solid rgba(255,255,255,.07);
+            cursor: pointer;
+            transition: background var(--t-fast) ease, border-color var(--t-fast) ease;
+        }
+
+        .drawer-link-item:hover {
+            background: #282b34;
+        }
+
+        .drawer-link-item.active {
+            border-color: #6658e8;
+            background: rgba(102,88,232,.12);
+        }
+
+        .drawer-link-name {
+            font-size: 13px;
+            font-weight: 650;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .drawer-link-url {
+            color: #777c89;
+            font-size: 10px;
+            margin-top: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .drawer-link-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .drawer-link-action {
+            flex: 1;
+            border: 1px solid rgba(255,255,255,.08);
+            background: #181a20;
+            color: #9297a4;
+            border-radius: 8px;
+            padding: 6px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .drawer-link-action:hover {
+            color: white;
+        }
+
+        .drawer-link-action.delete:hover {
+            color: #ff6b6b;
+            border-color: rgba(255,80,80,.3);
+        }
+
+        .panel-footer {
+            padding: 14px 18px;
+            border-top: 1px solid rgba(255,255,255,.08);
+            flex-shrink: 0;
+        }
+
+        #resetButton {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 10px;
+            background: #22242c;
+            color: #9da1ad;
+            cursor: pointer;
+        }
+
+        #resetButton:hover {
+            color: white;
+        }
+
+        .toast-container {
+            z-index: 9999;
+        }
+
+        .modern-toast {
+            border: 0;
+            border-radius: 14px;
+            box-shadow: 0 15px 40px rgba(15, 23, 42, 0.15);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .mode-bar {
+                top: 12px;
+                left: 12px;
+                transform: none;
+            }
+            .mode-btn {
+                padding: 6px 11px;
+                font-size: 12px;
+            }
+            #menuButton {
+                top: 12px;
+                right: 12px;
+                width: 42px;
+                height: 42px;
+            }
+            #offcanvas {
+                width: 92vw;
+            }
+            .app-container {
+                padding: 74px 15px 40px;
+            }
+            .links-card {
+                border-radius: 19px;
+            }
+            .link-item {
+                padding: 12px;
+            }
+            .brand-title {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Top Mode Switcher -->
+    <div class="mode-bar" role="group" aria-label="View mode toggle">
+        <button type="button" class="mode-btn active" id="vaultModeBtn" data-mode="vault">
+            <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i> Vault List
+        </button>
+        <button type="button" class="mode-btn" id="iframeModeBtn" data-mode="iframe">
+            <i class="bi bi-window-sidebar" aria-hidden="true"></i> Iframe View
+        </button>
+    </div>
+
+    <!-- =========================================================
+         VIEW 1: LINKVAULT LIST + SEARCH + QR + SEO + FAVORITES + TAGS
+    ========================================================= -->
+    <div id="vaultView">
+        <div class="app-container">
+
+            <!-- Header -->
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-icon" aria-hidden="true">
+                    <i class="bi bi-qr-code"></i>
+                </div>
+                <div>
+                    <h1 class="brand-title mb-1">LinkVault</h1>
+                    <div class="subtitle">Your links, shareable QRs & instant iframe preview.</div>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="search-wrapper">
+                <i class="bi bi-search search-icon" aria-hidden="true"></i>
+                <input
+                    type="search"
+                    id="vaultSearchInput"
+                    class="vault-search-input"
+                    placeholder="Search links by name, URL, or tag..."
+                    aria-label="Search links by name, URL, or tag"
+                    autocomplete="off"
+                >
+                <button
+                    type="button"
+                    id="clearSearchBtn"
+                    class="search-clear-btn"
+                    aria-label="Clear search"
+                    title="Clear search"
+                >
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="filter-bar" id="filterBar" role="group" aria-label="Link category filters"></div>
+
+            <!-- Accessible Result Counter -->
+            <div class="vault-meta-bar">
+                <span id="vaultResultCount" aria-live="polite">Showing 0 links</span>
+                <span>Right-click link: QR • Right-click Copy: SEO</span>
+            </div>
+
+            <!-- Links List -->
+            <div class="links-card" id="linksContainer"></div>
+
+            <!-- Hint -->
+            <div class="text-center">
+                <div class="right-click-tip">
+                    <i class="bi bi-mouse2" aria-hidden="true"></i>
+                    Right-click a link for QR code • Click <strong>Iframe</strong> icon to preview • Right-click <strong>Copy</strong> or click <strong>SEO</strong> for metadata
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 2: FULLSCREEN IFRAME + SLIDE-OUT LINK MANAGER
+    ========================================================= -->
+    <div id="iframeView">
+        <div class="iframe-wrapper">
+            <iframe id="websiteFrame" src="about:blank" title="Website Preview"></iframe>
+        </div>
+
+        <button
+            id="menuButton"
+            type="button"
+            aria-label="Open link manager drawer"
+            aria-expanded="false"
+            aria-controls="offcanvas"
+            title="Link Manager"
+        >
+            <i class="bi bi-list fs-4" aria-hidden="true"></i>
+        </button>
+
+        <div id="overlay"></div>
+
+        <aside id="offcanvas" aria-label="Link Manager Drawer">
+            <header class="panel-header">
+                <div class="panel-title">
+                    <div class="panel-icon" aria-hidden="true">
+                        <i class="bi bi-link-45deg fs-5 text-white"></i>
+                    </div>
+                    <div>
+                        <strong>Link Manager</strong>
+                        <small>Iframe navigation</small>
+                    </div>
+                </div>
+
+                <button id="closeButton" type="button" aria-label="Close drawer">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="panel-body">
+                <div class="add-box">
+                    <label class="drawer-label" for="nameInput">Link name</label>
+                    <input id="nameInput" class="drawer-input" type="text" placeholder="e.g. Game Hub">
+
+                    <label class="drawer-label" for="urlInput">URL or Path</label>
+                    <input id="urlInput" class="drawer-input" type="text" placeholder="game/link.html or https://example.com">
+
+                    <button id="addButton" type="button">+ Add Link</button>
+                </div>
+
+                <div class="list-header">
+                    <strong>SAVED LINKS</strong>
+                    <span id="count">0 links</span>
+                </div>
+
+                <div id="drawerLinkList"></div>
+            </div>
+
+            <footer class="panel-footer">
+                <button id="resetButton" type="button">Reset Links</button>
+            </footer>
+        </aside>
+    </div>
+
+    <!-- =========================================================
+         QR & SEO MODAL
+    ========================================================= -->
+    <div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <div class="d-flex align-items-center">
+                        <div class="qr-title-icon" aria-hidden="true">
+                            <i class="bi bi-qr-code fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title mb-0" id="qrModalLabel">QR Code</h5>
+                            <small class="text-muted">Scan to open this link</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body text-center">
+                    <div class="qr-wrapper">
+                        <div id="qrcode"></div>
+                    </div>
+
+                    <div class="url-box input-group">
+                        <input type="text" id="qrUrl" class="form-control" readonly aria-label="Target URL">
+                        <button id="copyButton" class="copy-btn" type="button" title="Left-click to copy, Right-click to inspect SEO">
+                            <i class="bi bi-copy me-1" aria-hidden="true"></i> Copy
+                        </button>
+                    </div>
+
+                    <div class="mt-2 text-end">
+                        <button id="inspectSeoBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3" type="button">
+                            <i class="bi bi-search me-1" aria-hidden="true"></i> Inspect SEO
+                        </button>
+                    </div>
+
+                    <div id="seoPreview" class="seo-card d-none">
+                        <img id="seoImage" src="" class="seo-banner d-none" alt="Open Graph preview" />
+                        <div class="seo-body">
+                            <div class="seo-domain-row">
+                                <span class="seo-domain-badge">
+                                    <img id="seoFavicon" src="" class="seo-favicon d-none" alt="">
+                                    <span id="seoDomain">example.com</span>
+                                </span>
+                                <span id="seoSourceType" class="text-muted" style="font-size: 11px;"></span>
+                            </div>
+                            <div class="seo-title" id="seoTitle">Inspecting SEO metadata...</div>
+                            <div class="seo-desc" id="seoDescription"></div>
+                            <div class="seo-tags" id="seoChecklist"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-dark rounded-pill px-4" id="modalOpenIframeBtn">
+                        <i class="bi bi-window-sidebar me-1" aria-hidden="true"></i> Open in Iframe
+                    </button>
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">
+                        Done
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="copyToast" class="toast modern-toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-body" id="toastMessage">
+                <i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i>
+                Link copied to clipboard!
+            </div>
+        </div>
+    </div>
+
+    <!-- External Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="./linkMap.js"></script>
+
+    <script>
+        /* --------------------------------
+           Security & Sanitization Helpers
+        -------------------------------- */
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function escapeAttr(value) {
+            return escapeHtml(value).replace(/`/g, "&#96;");
+        }
+
+        function sanitizeUrl(rawUrl, allowBareDomain = false) {
+            const trimmed = String(rawUrl || "").trim();
+            if (!trimmed) return null;
+
+            // Reject explicitly dangerous schemes
+            if (/^\s*(javascript|data|vbscript|file):/i.test(trimmed)) {
+                return null;
+            }
+
+            // Allow safe relative paths
+            if (/^(\.\/|\.\.\/|\/|[a-zA-Z0-9_-]+\/)/.test(trimmed) && !trimmed.includes(":")) {
+                return trimmed;
+            }
+
+            // Allow explicit http/https URLs
+            if (/^https?:\/\//i.test(trimmed)) {
+                try {
+                    const parsed = new URL(trimmed);
+                    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                        return parsed.href;
+                    }
+                } catch {
+                    return null;
+                }
+            }
+
+            // Optional bare domain normalization (e.g., example.com -> https://example.com)
+            if (allowBareDomain && !trimmed.includes(":")) {
+                try {
+                    const parsed = new URL(`https://${trimmed}`);
+                    if (parsed.protocol === "https:" && parsed.hostname.includes(".")) {
+                        return parsed.href;
+                    }
+                } catch {
+                    return null;
+                }
+            }
+
+            return null;
+        }
+
+        /* --------------------------------
+           Storage Keys & View Toggle
+        -------------------------------- */
+        const FAVORITES_KEY = "linkvault_favorites";
+        const IFRAME_LINKS_KEY = "iframeLinks";
+        const VIEW_MODE_KEY = "linkvault_view_mode";
+
+        let currentFilter = "all";
+        let searchQuery = "";
+        let currentViewMode = localStorage.getItem(VIEW_MODE_KEY) === "iframe" ? "iframe" : "vault";
+
+        const vaultModeBtn = document.getElementById("vaultModeBtn");
+        const iframeModeBtn = document.getElementById("iframeModeBtn");
+        const websiteFrame = document.getElementById("websiteFrame");
+
+        function setViewMode(mode) {
+            currentViewMode = mode === "iframe" ? "iframe" : "vault";
+            try {
+                localStorage.setItem(VIEW_MODE_KEY, currentViewMode);
+            } catch {}
+
+            document.body.classList.toggle("iframe-mode", currentViewMode === "iframe");
+            vaultModeBtn.classList.toggle("active", currentViewMode === "vault");
+            iframeModeBtn.classList.toggle("active", currentViewMode === "iframe");
+
+            if (currentViewMode === "iframe" && (!websiteFrame.src || websiteFrame.src === window.location.href || websiteFrame.src === "about:blank")) {
+                const links = getIframeLinks();
+                if (links[0]) {
+                    loadInIframe(links[0].url, links[0].id, false);
+                }
+            }
+        }
+
+        vaultModeBtn.addEventListener("click", () => setViewMode("vault"));
+        iframeModeBtn.addEventListener("click", () => setViewMode("iframe"));
+
+        /* --------------------------------
+           Search Input Handlers
+        -------------------------------- */
+        const vaultSearchInput = document.getElementById("vaultSearchInput");
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
+        const vaultResultCount = document.getElementById("vaultResultCount");
+
+        vaultSearchInput.addEventListener("input", (e) => {
+            searchQuery = e.target.value.trim().toLowerCase();
+            clearSearchBtn.classList.toggle("visible", searchQuery.length > 0);
+            renderVault();
+        });
+
+        vaultSearchInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && searchQuery) {
+                searchQuery = "";
+                vaultSearchInput.value = "";
+                clearSearchBtn.classList.remove("visible");
+                renderVault();
+            }
+        });
+
+        clearSearchBtn.addEventListener("click", () => {
+            searchQuery = "";
+            vaultSearchInput.value = "";
+            clearSearchBtn.classList.remove("visible");
+            vaultSearchInput.focus();
+            renderVault();
+        });
+
+        /* --------------------------------
+           Favorites (`localStorage`)
+        -------------------------------- */
+        function getFavorites() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(FAVORITES_KEY));
+                return Array.isArray(parsed) ? parsed.filter(u => typeof u === "string") : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveFavorites(favs) {
+            try {
+                localStorage.setItem(FAVORITES_KEY, JSON.stringify(favs));
+            } catch {}
+        }
+
+        function toggleFavorite(url) {
+            if (!sanitizeUrl(url, true)) return;
+            let favs = getFavorites();
+            if (favs.includes(url)) {
+                favs = favs.filter(item => item !== url);
+            } else {
+                favs.push(url);
+            }
+            saveFavorites(favs);
+            renderVault();
+        }
+
+        /* --------------------------------
+           Tag Extraction & Link Parsing
+        -------------------------------- */
+        function extractTag(url) {
+            try {
+                let pathname = url;
+                if (/^https?:\/\//i.test(url)) {
+                    pathname = new URL(url).pathname;
+                }
+                const cleanPath = pathname
+                    .split(/[?#]/)[0]
+                    .replace(/^(\.\/|\/)+/, "");
+
+                const segments = cleanPath.split("/").filter(Boolean);
+                if (segments.length > 1) {
+                    return segments[0].toLowerCase().replace(/[^a-z0-9_-]/g, "");
+                }
+            } catch (_) {}
+            return "";
+        }
+
+        function getVaultLinks() {
+            const list = [];
+
+            if (typeof listsofLinks2 !== "undefined" && Array.isArray(listsofLinks2)) {
+                listsofLinks2.forEach(entry => {
+                    const parts = String(entry).split("|");
+                    const rawLabel = parts[0] || "";
+                    const title = rawLabel.includes("_") ? rawLabel.split("_")[1] : rawLabel;
+                    const safeUrl = sanitizeUrl(parts[1] || "", false);
+                    if (safeUrl) {
+                        list.push({ title: (title || safeUrl).trim(), url: safeUrl, tag: extractTag(safeUrl) });
+                    }
+                });
+            }
+
+            if (list.length === 0) {
+                [
+                    { title: "Game Demo", url: "game/link.html" },
+                    { title: "Cool Stuff", url: "stuff/link.html" },
+                    { title: "Example Site", url: "https://example.com" }
+                ].forEach(item => {
+                    list.push({ ...item, tag: extractTag(item.url) });
+                });
+            }
+
+            return list;
+        }
+
+        const TAG_ICONS = {
+            game: "bi-controller",
+            games: "bi-controller",
+            stuff: "bi-box-seam",
+            tools: "bi-tools",
+            tool: "bi-tools",
+            media: "bi-play-circle",
+            docs: "bi-file-earmark-text"
+        };
+
+        function getTagIcon(tag) {
+            return TAG_ICONS[tag] || "bi-folder2";
+        }
+
+        /* --------------------------------
+           Render Filter Bar & Vault Cards
+        -------------------------------- */
+        const filterBar = document.getElementById("filterBar");
+        const linksContainer = document.getElementById("linksContainer");
+
+        function renderFilterBar(allLinks, favorites) {
+            const tagCounts = {};
+            allLinks.forEach(item => {
+                if (item.tag) {
+                    tagCounts[item.tag] = (tagCounts[item.tag] || 0) + 1;
+                }
+            });
+
+            const uniqueTags = Object.keys(tagCounts);
+            if (currentFilter !== "all" && currentFilter !== "favorites" && !uniqueTags.includes(currentFilter)) {
+                currentFilter = "all";
+            }
+
+            const tagPillsHtml = uniqueTags.map(tag => {
+                const safeTag = escapeAttr(tag);
+                const icon = escapeAttr(getTagIcon(tag));
+                return `
+                    <button type="button" class="filter-pill ${currentFilter === tag ? "active" : ""}" data-filter="${safeTag}">
+                        <i class="bi ${icon}" aria-hidden="true"></i>
+                        ${escapeHtml(tag)}
+                        <span class="pill-count">${tagCounts[tag]}</span>
+                    </button>
+                `;
+            }).join("");
+
+            filterBar.innerHTML = `
+                <button type="button" class="filter-pill ${currentFilter === "all" ? "active" : ""}" data-filter="all">
+                    <i class="bi bi-collection" aria-hidden="true"></i> All Links
+                    <span class="pill-count">${allLinks.length}</span>
+                </button>
+
+                <button type="button" class="filter-pill ${currentFilter === "favorites" ? "active" : ""}" data-filter="favorites">
+                    <i class="bi bi-star-fill ${currentFilter === "favorites" ? "" : "text-warning"}" aria-hidden="true"></i> Favorites
+                    <span class="pill-count">${favorites.length}</span>
+                </button>
+
+                ${uniqueTags.length > 0 ? `<div class="filter-divider" aria-hidden="true"></div>${tagPillsHtml}` : ""}
+            `;
+        }
+
+        function renderVault() {
+            const allLinks = getVaultLinks();
+            const favorites = getFavorites();
+            renderFilterBar(allLinks, favorites);
+
+            const sortedLinks = [...allLinks].sort((a, b) => {
+                const aFav = favorites.includes(a.url) ? 1 : 0;
+                const bFav = favorites.includes(b.url) ? 1 : 0;
+                return bFav - aFav;
+            });
+
+            const visibleLinks = sortedLinks.filter(item => {
+                const matchesTab =
+                    currentFilter === "all" ? true :
+                    currentFilter === "favorites" ? favorites.includes(item.url) :
+                    item.tag === currentFilter;
+
+                if (!matchesTab) return false;
+                if (!searchQuery) return true;
+
+                return (
+                    item.title.toLowerCase().includes(searchQuery) ||
+                    item.url.toLowerCase().includes(searchQuery) ||
+                    item.tag.toLowerCase().includes(searchQuery)
+                );
+            });
+
+            vaultResultCount.textContent = `Showing ${visibleLinks.length} of ${allLinks.length} ${allLinks.length === 1 ? "link" : "links"}`;
+
+            if (visibleLinks.length === 0) {
+                let emptyMessage = "No links found for this filter.";
+                if (searchQuery) {
+                    emptyMessage = `No links matching "<strong>${escapeHtml(vaultSearchInput.value)}</strong>".`;
+                } else if (currentFilter === "favorites") {
+                    emptyMessage = "No favorite links yet. Click the star icon on any link to pin it here!";
+                }
+
+                linksContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi ${searchQuery ? "bi-search" : (currentFilter === "favorites" ? "bi-star text-warning" : "bi-folder2-open")} fs-3 d-block mb-2" aria-hidden="true"></i>
+                        ${emptyMessage}
+                    </div>
+                `;
+                return;
+            }
+
+            linksContainer.innerHTML = visibleLinks.map(item => {
+                const isFav = favorites.includes(item.url);
+                const safeHref = escapeAttr(item.url);
+                const safeTitleAttr = escapeAttr(item.title);
+                const safeTag = escapeAttr(item.tag);
+                const iconClass = escapeAttr(item.tag ? getTagIcon(item.tag) : "bi-link-45deg");
+
+                return `
+                    <a href="${safeHref}" class="link-item qr-link ${isFav ? "is-favorite" : ""}" data-url="${safeHref}">
+                        <div class="link-icon" aria-hidden="true">
+                            <i class="bi ${iconClass}"></i>
+                        </div>
+
+                        <div class="link-info">
+                            <div class="link-title-row">
+                                <span class="link-title">${escapeHtml(item.title)}</span>
+                                ${item.tag ? `<span class="link-tag-badge">${escapeHtml(item.tag)}</span>` : ""}
+                            </div>
+                            <span class="link-url">${escapeHtml(item.url)}</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="action-icon-btn open-iframe-btn"
+                            data-iframe-url="${safeHref}"
+                            data-iframe-title="${safeTitleAttr}"
+                            data-tag="${safeTag}"
+                            aria-label="Open ${safeTitleAttr} in Iframe View"
+                            title="Open in Iframe View"
+                        >
+                            <i class="bi bi-window-sidebar" aria-hidden="true"></i>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="action-icon-btn fav-btn ${isFav ? "active" : ""}"
+                            data-fav-url="${safeHref}"
+                            aria-pressed="${isFav ? "true" : "false"}"
+                            aria-label="${isFav ? `Remove ${safeTitleAttr} from favorites` : `Add ${safeTitleAttr} to favorites`}"
+                            title="${isFav ? "Remove from favorites" : "Add to favorites"}"
+                        >
+                            <i class="bi ${isFav ? "bi-star-fill" : "bi-star"}" aria-hidden="true"></i>
+                        </button>
+
+                        <div class="qr-hint" aria-hidden="true" title="Right-click link for QR code">
+                            <i class="bi bi-qr-code-scan"></i>
+                        </div>
+                    </a>
+                `;
+            }).join("");
+        }
+
+        filterBar.addEventListener("click", (e) => {
+            const pill = e.target.closest(".filter-pill");
+            if (!pill) return;
+            currentFilter = pill.dataset.filter;
+            renderVault();
+        });
+
+        /* --------------------------------
+           Iframe Drawer & Link Manager
+        -------------------------------- */
+        const menuButton = document.getElementById("menuButton");
+        const closeButton = document.getElementById("closeButton");
+        const offcanvas = document.getElementById("offcanvas");
+        const overlay = document.getElementById("overlay");
+        const nameInput = document.getElementById("nameInput");
+        const urlInput = document.getElementById("urlInput");
+        const addButton = document.getElementById("addButton");
+        const drawerLinkList = document.getElementById("drawerLinkList");
+        const countEl = document.getElementById("count");
+        const resetButton = document.getElementById("resetButton");
+
+        const defaultIframeLinks = [
+            { id: "game-link", name: "Game Demo", url: "game/link.html" },
+            { id: "stuff-link", name: "Cool Stuff", url: "stuff/link.html" },
+            { id: "example", name: "Example", url: "https://example.com" }
+        ];
+
+        if (typeof linkMap2 !== "undefined" && typeof BaseURL !== "undefined" && sanitizeUrl(BaseURL, true)) {
+            const base = sanitizeUrl(BaseURL, true).replace(/\/+$/, "");
+            Object.entries(linkMap2).forEach(([folder, items]) => {
+                if (!Array.isArray(items)) return;
+                items.forEach(item => {
+                    const relPath = folder === "root" ? `${base}/${item}` : `${base}/${folder}/${item}`;
+                    const safeEntryUrl = sanitizeUrl(relPath, false);
+                    if (safeEntryUrl) {
+                        defaultIframeLinks.push({
+                            id: `${folder}-${item}`,
+                            name: String(item),
+                            url: safeEntryUrl
+                        });
+                    }
+                });
+            });
+        }
+
+        function getIframeLinks() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(IFRAME_LINKS_KEY));
+                if (Array.isArray(parsed) && parsed.length) {
+                    const sanitized = parsed
+                        .filter(item => item && typeof item === "object" && sanitizeUrl(item.url, true))
+                        .map((item, idx) => ({
+                            id: String(item.id || `link-${idx}`),
+                            name: String(item.name || item.url),
+                            url: sanitizeUrl(item.url, true)
+                        }));
+                    if (sanitized.length) return sanitized;
+                }
+            } catch {}
+            return defaultIframeLinks.map(x => ({ ...x }));
+        }
+
+        function saveIframeLinks(list) {
+            try {
+                localStorage.setItem(IFRAME_LINKS_KEY, JSON.stringify(list));
+            } catch {}
+        }
+
+        let iframeLinks = getIframeLinks();
+        let activeIframeId = iframeLinks[0]?.id || null;
+
+        function resolveIframeUrl(rawUrl) {
+            const safe = sanitizeUrl(rawUrl, true);
+            return safe || "about:blank";
+        }
+
+        function loadInIframe(url, id = null, switchToIframe = true) {
+            const safeTarget = resolveIframeUrl(url);
+            if (safeTarget === "about:blank" && String(url || "").trim()) {
+                showToast("Blocked unsafe URL scheme.");
+                return;
+            }
+            if (id) activeIframeId = id;
+            websiteFrame.src = safeTarget;
+            renderDrawerLinks();
+            closeOffcanvas();
+            if (switchToIframe) {
+                setViewMode("iframe");
+            }
+        }
+
+        function openOffcanvas() {
+            offcanvas.classList.add("active");
+            overlay.classList.add("active");
+            menuButton.setAttribute("aria-expanded", "true");
+        }
+
+        function closeOffcanvas() {
+            offcanvas.classList.remove("active");
+            overlay.classList.remove("active");
+            menuButton.setAttribute("aria-expanded", "false");
+        }
+
+        menuButton.addEventListener("click", openOffcanvas);
+        closeButton.addEventListener("click", closeOffcanvas);
+        overlay.addEventListener("click", closeOffcanvas);
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") closeOffcanvas();
+        });
+
+        function addIframeLink() {
+            const name = nameInput.value.trim();
+            const rawUrl = urlInput.value.trim();
+
+            if (!name) {
+                showToast("Enter a link name.");
+                nameInput.focus();
+                return;
+            }
+            if (!rawUrl) {
+                showToast("Enter a URL or path.");
+                urlInput.focus();
+                return;
+            }
+
+            const safeUrl = sanitizeUrl(rawUrl, true);
+            if (!safeUrl) {
+                showToast("Please enter a valid http(s) URL or safe relative path.");
+                urlInput.focus();
+                return;
+            }
+
+            const newLink = {
+                id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+                name,
+                url: safeUrl
+            };
+
+            iframeLinks.push(newLink);
+            saveIframeLinks(iframeLinks);
+            renderDrawerLinks();
+            loadInIframe(newLink.url, newLink.id, true);
+
+            nameInput.value = "";
+            urlInput.value = "";
+            showToast("Link added to Iframe View.");
+        }
+
+        addButton.addEventListener("click", addIframeLink);
+        urlInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") addIframeLink();
+        });
+
+        function editIframeLink(link) {
+            const newName = prompt("Link name:", link.name);
+            if (newName === null) return;
+
+            const newURL = prompt("URL or path:", link.url);
+            if (newURL === null || !newURL.trim()) return;
+
+            const safeUrl = sanitizeUrl(newURL.trim(), true);
+            if (!safeUrl) {
+                showToast("Invalid or unsafe URL.");
+                return;
+            }
+
+            link.name = newName.trim() || link.name;
+            link.url = safeUrl;
+            saveIframeLinks(iframeLinks);
+            renderDrawerLinks();
+
+            if (activeIframeId === link.id) {
+                websiteFrame.src = resolveIframeUrl(link.url);
+            }
+            showToast("Link updated.");
+        }
+
+        function deleteIframeLink(id) {
+            const target = iframeLinks.find(l => l.id === id);
+            if (!target || !confirm(`Delete "${target.name}"?`)) return;
+
+            iframeLinks = iframeLinks.filter(l => l.id !== id);
+            if (activeIframeId === id) {
+                if (iframeLinks.length) {
+                    activeIframeId = iframeLinks[0].id;
+                    websiteFrame.src = resolveIframeUrl(iframeLinks[0].url);
+                } else {
+                    activeIframeId = null;
+                    websiteFrame.src = "about:blank";
+                }
+            }
+            saveIframeLinks(iframeLinks);
+            renderDrawerLinks();
+            showToast("Link deleted.");
+        }
+
+        resetButton.addEventListener("click", () => {
+            if (!confirm("Reset iframe links to defaults?")) return;
+            iframeLinks = defaultIframeLinks.map((item, idx) => ({
+                ...item,
+                id: `${item.id}-${Date.now()}-${idx}`
+            }));
+            activeIframeId = iframeLinks[0]?.id || null;
+            saveIframeLinks(iframeLinks);
+            renderDrawerLinks();
+            if (iframeLinks[0]) {
+                websiteFrame.src = resolveIframeUrl(iframeLinks[0].url);
+            }
+            showToast("Iframe links reset.");
+        });
+
+        function renderDrawerLinks() {
+            drawerLinkList.innerHTML = "";
+            countEl.textContent = `${iframeLinks.length} ${iframeLinks.length === 1 ? "link" : "links"}`;
+
+            if (!iframeLinks.length) {
+                const empty = document.createElement("div");
+                empty.style.cssText = "padding:24px 10px;text-align:center;color:#666b78;font-size:12px;";
+                empty.textContent = "No saved links.";
+                drawerLinkList.appendChild(empty);
+                return;
+            }
+
+            iframeLinks.forEach(link => {
+                const item = document.createElement("div");
+                item.className = `drawer-link-item${link.id === activeIframeId ? " active" : ""}`;
+
+                const name = document.createElement("div");
+                name.className = "drawer-link-name";
+                name.textContent = link.name;
+
+                const url = document.createElement("div");
+                url.className = "drawer-link-url";
+                url.textContent = link.url;
+
+                const actions = document.createElement("div");
+                actions.className = "drawer-link-actions";
+
+                const openBtn = document.createElement("button");
+                openBtn.type = "button";
+                openBtn.className = "drawer-link-action";
+                openBtn.textContent = "Open";
+                openBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    loadInIframe(link.url, link.id, true);
+                });
+
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "drawer-link-action";
+                editBtn.textContent = "Edit";
+                editBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    editIframeLink(link);
+                });
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "drawer-link-action delete";
+                delBtn.textContent = "Delete";
+                delBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    deleteIframeLink(link.id);
+                });
+
+                actions.append(openBtn, editBtn, delBtn);
+                item.append(name, url, actions);
+                item.addEventListener("click", () => loadInIframe(link.url, link.id, true));
+                drawerLinkList.appendChild(item);
+            });
+        }
+
+        /* --------------------------------
+           Vault Interactions: Favorite, Iframe, Right-Click QR
+        -------------------------------- */
+        const qrModal = new bootstrap.Modal(document.getElementById("qrModal"));
+        const qrContainer = document.getElementById("qrcode");
+        const qrUrl = document.getElementById("qrUrl");
+        const qrModalLabel = document.getElementById("qrModalLabel");
+        const seoPreview = document.getElementById("seoPreview");
+        const modalOpenIframeBtn = document.getElementById("modalOpenIframeBtn");
+
+        linksContainer.addEventListener("click", (e) => {
+            const favBtn = e.target.closest(".fav-btn");
+            if (favBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleFavorite(favBtn.dataset.favUrl);
+                return;
+            }
+
+            const iframeBtn = e.target.closest(".open-iframe-btn");
+            if (iframeBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                loadInIframe(iframeBtn.dataset.iframeUrl, null, true);
+            }
+        });
+
+        linksContainer.addEventListener("contextmenu", (e) => {
+            const link = e.target.closest(".qr-link");
+            if (!link) return;
+
+            e.preventDefault();
+            const rawUrl = link.dataset.url || link.getAttribute("href");
+            const safeUrl = sanitizeUrl(rawUrl, true);
+            if (!safeUrl) {
+                showToast("Cannot generate QR for unsafe URL.");
+                return;
+            }
+
+            const title = link.querySelector(".link-title")?.textContent?.trim() || "Link";
+            seoPreview.classList.add("d-none");
+            qrModalLabel.textContent = title;
+            qrUrl.value = safeUrl;
+            qrContainer.innerHTML = "";
+
+            const resolvedQrText = new URL(safeUrl, window.location.href).href;
+            new QRCode(qrContainer, {
+                text: resolvedQrText,
+                width: 210,
+                height: 210,
+                colorDark: "#111827",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            qrModal.show();
+        });
+
+        modalOpenIframeBtn.addEventListener("click", () => {
+            const targetUrl = qrUrl.value;
+            qrModal.hide();
+            loadInIframe(targetUrl, null, true);
+        });
+
+        /* --------------------------------
+           SEO Card Inspector (Right-click Copy or Button)
+        -------------------------------- */
+        async function fetchWithTimeout(resource, timeoutMs = 6000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(resource, { signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchHtmlWithFallback(url) {
+            const safeTarget = sanitizeUrl(url, true);
+            if (!safeTarget) throw new Error("Unsafe URL");
+            const fullUrl = new URL(safeTarget, window.location.href).href;
+
+            try {
+                const res = await fetchWithTimeout(fullUrl, 5000);
+                if (res.ok) {
+                    return { html: await res.text(), source: "Direct Fetch", resolvedUrl: fullUrl };
+                }
+            } catch (_) {}
+
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(fullUrl)}`;
+            const proxyRes = await fetchWithTimeout(proxyUrl, 6500);
+            if (!proxyRes.ok) throw new Error("Proxy request failed");
+            const data = await proxyRes.json();
+            if (!data || typeof data.contents !== "string" || !data.contents.trim()) {
+                throw new Error("Empty HTML returned");
+            }
+            return { html: data.contents, source: "Proxy Fetch", resolvedUrl: fullUrl };
+        }
+
+        async function checkSeoCard(url) {
+            const domainEl = document.getElementById("seoDomain");
+            const faviconEl = document.getElementById("seoFavicon");
+            const sourceEl = document.getElementById("seoSourceType");
+            const titleEl = document.getElementById("seoTitle");
+            const descEl = document.getElementById("seoDescription");
+            const imgEl = document.getElementById("seoImage");
+            const checklistEl = document.getElementById("seoChecklist");
+
+            seoPreview.classList.remove("d-none");
+            imgEl.classList.add("d-none");
+            titleEl.textContent = "Fetching SEO metadata...";
+            descEl.textContent = "Analyzing Open Graph tags, title, and description...";
+            sourceEl.textContent = "";
+            checklistEl.innerHTML = "";
+
+            let hostname = url;
+            try {
+                const safeCandidate = sanitizeUrl(url, true) || url;
+                const parsedUrl = new URL(safeCandidate, window.location.href);
+                hostname = parsedUrl.hostname || window.location.hostname || "local";
+                if (parsedUrl.hostname && /^https?:$/i.test(parsedUrl.protocol)) {
+                    faviconEl.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsedUrl.hostname)}&sz=32`;
+                    faviconEl.classList.remove("d-none");
+                } else {
+                    faviconEl.classList.add("d-none");
+                }
+            } catch {
+                faviconEl.classList.add("d-none");
+            }
+            domainEl.textContent = hostname;
+
+            try {
+                const { html, source, resolvedUrl } = await fetchHtmlWithFallback(url);
+                sourceEl.textContent = source;
+
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const getMeta = (selector) => doc.querySelector(selector)?.getAttribute("content")?.trim() || "";
+
+                const rawTitle = getMeta('meta[property="og:title"]') || doc.querySelector("title")?.textContent?.trim() || "";
+                const rawDesc = getMeta('meta[property="og:description"]') || getMeta('meta[name="description"]') || "";
+                const image = getMeta('meta[property="og:image"]') || getMeta('meta[name="twitter:image"]') || "";
+                const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute("href") || "";
+
+                titleEl.textContent = rawTitle || "No <title> or og:title found";
+                descEl.textContent = rawDesc || "No meta description or og:description provided on this page.";
+
+                if (image) {
+                    const safeImgUrl = sanitizeUrl(new URL(image, resolvedUrl).href, false);
+                    if (safeImgUrl) {
+                        imgEl.src = safeImgUrl;
+                        imgEl.onload = () => imgEl.classList.remove("d-none");
+                        imgEl.onerror = () => imgEl.classList.add("d-none");
+                    } else {
+                        imgEl.classList.add("d-none");
+                    }
+                }
+
+                const titleLen = rawTitle.length;
+                const descLen = rawDesc.length;
+
+                checklistEl.innerHTML = `
+                    <span class="seo-pill ${rawTitle ? (titleLen <= 65 ? "ok" : "warn") : "miss"}">
+                        <i class="bi ${rawTitle ? "bi-check-circle-fill" : "bi-x-circle"}" aria-hidden="true"></i>
+                        Title (${titleLen} chars)
+                    </span>
+                    <span class="seo-pill ${rawDesc ? (descLen <= 165 ? "ok" : "warn") : "miss"}">
+                        <i class="bi ${rawDesc ? "bi-check-circle-fill" : "bi-x-circle"}" aria-hidden="true"></i>
+                        Description (${descLen} chars)
+                    </span>
+                    <span class="seo-pill ${image ? "ok" : "miss"}">
+                        <i class="bi ${image ? "bi-image-fill" : "bi-image"}" aria-hidden="true"></i>
+                        OG Image
+                    </span>
+                    <span class="seo-pill ${canonical ? "ok" : "miss"}">
+                        <i class="bi ${canonical ? "bi-link-45deg" : "bi-dash-circle"}" aria-hidden="true"></i>
+                        Canonical
+                    </span>
+                `;
+            } catch (_) {
+                sourceEl.textContent = "Unavailable";
+                titleEl.textContent = `Preview unavailable for ${hostname}`;
+                descEl.textContent = "This site blocks external metadata scraping, timed out, or requires authentication.";
+                checklistEl.innerHTML = `
+                    <span class="seo-pill warn">
+                        <i class="bi bi-shield-lock" aria-hidden="true"></i> Protected / Blocked
+                    </span>
+                `;
+            }
+        }
+
+        /* --------------------------------
+           Copy Button, SEO Trigger & Toast
+        -------------------------------- */
+        const copyButton = document.getElementById("copyButton");
+        const inspectSeoBtn = document.getElementById("inspectSeoBtn");
+        const toastEl = document.getElementById("copyToast");
+        const toastMessageEl = document.getElementById("toastMessage");
+        const copyToast = new bootstrap.Toast(toastEl, { delay: 2000 });
+
+        function showToast(msg) {
+            toastMessageEl.textContent = "";
+            const icon = document.createElement("i");
+            icon.className = "bi bi-check-circle-fill text-success me-2";
+            icon.setAttribute("aria-hidden", "true");
+            toastMessageEl.append(icon, document.createTextNode(msg));
+            copyToast.show();
+        }
+
+        copyButton.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            checkSeoCard(qrUrl.value);
+        });
+
+        inspectSeoBtn.addEventListener("click", () => {
+            checkSeoCard(qrUrl.value);
+        });
+
+        copyButton.addEventListener("click", async function () {
+            try {
+                await navigator.clipboard.writeText(qrUrl.value);
+            } catch {
+                qrUrl.select();
+                document.execCommand("copy");
+            }
+
+            const original = this.innerHTML;
+            this.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i> Copied';
+            this.style.background = "#16a34a";
+
+            setTimeout(() => {
+                this.innerHTML = original;
+                this.style.background = "";
+            }, 1500);
+
+            showToast("Link copied to clipboard!");
+        });
+
+        /* --------------------------------
+           Initial Render
+        -------------------------------- */
+        renderVault();
+        renderDrawerLinks();
+        if (iframeLinks[0]) {
+            websiteFrame.src = resolveIframeUrl(iframeLinks[0].url);
+        }
+        setViewMode(currentViewMode);
+    </script>
+
+</body>
+</html>

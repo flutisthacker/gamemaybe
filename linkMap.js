@@ -3,9 +3,9 @@ var linkMap={
     cssComponents:"3dphoto allgradients alltransform checkNeumorphic circle geenrator circle geenrator2 colorandinverse colorcheck colortransition dynamicgradient filterphoto generatecolor patternGenerator rgbgenerator".split(" "),
 apiTry:  "animeFActs animeQoute animesearch Dnd hogwarts fannas digimon deckofcard morse and skew photooapi moviesearch waifu keyframe keyframe copy randomanime weatherapi ytsapi".split(" "),
 "simple Projects JS":"bigsuricon ckhra crmtry glasseffect imagetext jsontohtml meshfill morsecode multipartTOJson neumorphicbtn papertext shadowtext shadowtext2 spr stopwatch TicTacToe".split(" "),
-"toolbabr-ext":"popup".split(""),
-"saman-ext":"popup".split(""),
-"kudo-ext":"popup".split(""),
+"toolbabr-ext":"popup".split(" "),
+"saman-ext":"popup".split(" "),
+"kudo-ext":"popup".split(" "),
   }
 let listsofLinks=Object.entries(linkMap).map(x=> x[1].map(y=> x[0]+'_'+y+'|'+(x[0]=='root'?'./'+y:'./'+x[0]+'/'+y)))
 let listsofLinks2=[]

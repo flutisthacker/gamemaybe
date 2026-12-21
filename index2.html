@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>game maybe</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="shortcut icon" href="https://www.transparentpng.com/thumb/musical-notes/music-notes-png-pictures-3.png"
+  type="image/x-icon">
+
+  <meta name="description" content="A this page enables user to change a eastern classical notes to be converted and check">
+  <meta name="keywords" content="classical,notes,music" />
+
+  <!-- Google / Search Engine Tags -->
+  <meta itemprop="name" content="Transpose notes flutisthacker">
+  <meta itemprop="description" content="Short web app for note and music">
+  <meta itemprop="image" content="https://www.transparentpng.com/thumb/musical-notes/music-notes-png-pictures-3.png">
+  <meta name="google" content="notranslate">
+
+  <!-- Twitter Meta Tags -->
+  <meta name="twitter:card" content="Transpose notes flutisthacker">
+  <meta name="twitter:title" content="Notes changer">
+  <meta name="twitter:description" content="Short web app for note and music">
+  <meta name="twitter:image" content="https://www.transparentpng.com/thumb/musical-notes/music-notes-png-pictures-3.png">
+  <title>saman tni | KUDO Interpreter Profile</title>
+
+  <!-- Facebook Meta Tags -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://transposenotes.pages.dev/">
+  <meta property="og:title" content="Notes changer">
+  <meta property="og:description" content="Short web app for note and music">
+  <meta property="og:image" content="https://www.transparentpng.com/thumb/musical-notes/music-notes-png-pictures-3.png">
+  <meta property="og:image:secure_url" content="https://www.transparentpng.com/thumb/musical-notes/music-notes-png-pictures-3.png">
+  <meta property="og:image:type" content="image/jpeg">
+
+  <!-- Facebook Meta Tags -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://transposenotes.pages.dev/">
+  <meta property="og:title" content="Notes changer">
+  <meta property="og:description" content="Short web app for note and music">
+  <meta property="og:image" content="https://www.transparentpng.com/thumb/musical-notes/music-notes-png-pictures-3.png">
+
+</head>
+<style>
+  iframe,body {
+    background: #eaeaea;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+scroll-behavior: smooth;
+overflow: scroll;
+  }
+
+  /* a,
+  a:link {
+    text-decoration: none;
+    text-transform: uppercase;
+    text-align: center;
+    width: 150px;
+    line-height: 40px;
+    height: 40px;
+    box-shadow: 2px 2px 3px gray;
+    margin: 5px 2px;
+    border-radius: 8px;
+    padding: 2px;
+
+  }
+
+  a:hover {
+    background: #eee;
+    box-shadow: 5px 5px 3px gray;
+
+  } */
+  .btn-float{
+    position: absolute;
+    bottom:20px;
+    right:20px;
+    height: 80px;
+    width: 80px;
+    border-radius: 50%;
+ }
+</style>
+
+<body>
+        
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasExample" aria-labelledby="offcanvasExampleLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="offcanvasExampleLabel">Tools</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="btn-group-vertical d-grid gap-2" id="ListOfBtn">
+      </div>
+    </div>
+  </div>
+<div class="container-fluid row">
+<div class="col-12 mx-auto d-grid gap-2">
+      <button class="btn btn-outline-primary btn-float" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasExample" aria-controls="offcanvasExample">
+        Menu
+      </button>
+</div>
+<iframe id="gamemaybeIframe" src="./blogwriter.html" width="100px" height="800px" frameborder="0" allowfullscreen></iframe>
+</div>
+
+
+</body>
+<script>
+  const $=(c)=>document.querySelector(c)
+  mapFiles={
+    "":["clock","accordian","border-gradient","icon","colorDisplay","desktop","clock2","clock3","clock4","clock5","clock6","chartbox","chatapp","binaryconverter","circlescatter","circleLoading","crud","foodcar","stickychat","twocardimg","slider","slicedtext","sentenceenhance","searchableselecet","scrollbar","rotatinggallery","relaxer","qrcode","particles","nousetorch","net","mobileonthouch","mirrorworld","messagelove","menubarnew","mangatodo","hoverbtn","heught","headntail","gyrooo","gymtimer","flowbtn","waifu","waifu2","waifu3","waifu4","waifu5","waifu6","waifu7"],
+    cssComponents:["3dphoto",
+"allgradients",
+"alltransform",
+"checkNeumorphic",
+"circle geenrator",
+"circle geenrator2",
+"colorandinverse",
+"colorcheck",
+"colortransition",
+"dynamicgradient",
+"filterphoto",
+"generatecolor",
+"patternGenerator",
+"rgbgenerator"],
+apiTry:[
+  "animeFActs","animeQoute","animesearch","Dnd","hogwarts","fannas","digimon","deckofcard","morse and skew","photooapi","moviesearch","waifu","keyframe","keyframe copy","randomanime","weatherapi","ytsapi"
+],
+"simple Projects JS":["bigsuricon","ckhra","crmtry","glasseffect","imagetext","jsontohtml","meshfill","morsecode","multipartTOJson","neumorphicbtn","papertext","shadowtext","shadowtext2","spr","stopwatch","TicTacToe"],
+
+  }
+  Object.keys(mapFiles).forEach(m=>{
+    $("#ListOfBtn").innerHTML+=`<button class="btn btn-info btn-block">${m}</button>`
+    mapFiles[m].forEach(mm=>{
+        $("#ListOfBtn").innerHTML+=(`<button class="btn btn-primary btn-block" oncontextmenu="window.open('./${m}/${mm}.html','_blank')" ondblclick="console.log('./${m}/${mm}.html')" onclick="changeIframeSrc(this)" data-src="./${m}/${mm}.html">${mm}</button>`)
+    })
+  })
+        function changeIframeSrc(elsrc){
+            $("#gamemaybeIframe").src=elsrc.dataset.src
+        }
+</script>
+</html>
